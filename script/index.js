@@ -1,3 +1,25 @@
+const createElement = (arr)=>{
+    const htmlElements = arr.map(el => `<span class="btn">${el}</span>`)
+    return htmlElements.join(" ")
+}
+
+function pronounceWord(word) {
+    const utterance = new SpeechSynthesisUtterance(word)
+    utterance.lang = "en-EN"
+    window.speechSynthesis.speak(utterance)
+}
+
+const maageSpinner = (status)=> {
+    if(status) {
+        document.querySelector('#spinner').classList.remove("hidden")
+        document.querySelector('#word-container').classList.add("hidden")
+    }
+    else {
+        document.querySelector("#word-container").classList.remove("hidden");
+        document.querySelector("#spinner").classList.add("hidden");
+    }
+}
+
 const renderLessons = async ()=> {
     const url = await fetch(
       "https://openapi.programming-hero.com/api/levels/all"
@@ -9,6 +31,7 @@ const renderLessons = async ()=> {
 
 
 const renderLevelWord = async (id)=> {
+    maageSpinner(true)
     const url = await fetch(`https://openapi.programming-hero.com/api/level/${id}`)
     const res = await url.json()
     removeActive()
@@ -36,6 +59,7 @@ const displayLevelWord = (words)=> {
             <h2 class="font-bold text-4xl">নেক্সট Lesson এ যান</h2>
           </div>
         `;
+        maageSpinner(false)
         return
     }
 
@@ -53,15 +77,46 @@ const displayLevelWord = (words)=> {
           word.pronunciation ? word.pronunciation : "pronunciation পাওয়া যায় নি"
         }"</p>
                 <div class="flex justify-between items-center">
-                    <button class="btn bg-[#1A91FF10] hover:bg-[#1A91FF80]"><i class="fa-solid fa-circle-info"></i></button>
-                    <button class="btn bg-[#1A91FF10] hover:bg-[#1A91FF80]"><i class="fa-solid fa-volume-high"></i></button>
+                    <button onclick="loadWordDetail(${
+                      word.id
+                    })" class="btn bg-[#1A91FF10] hover:bg-[#1A91FF80]"><i class="fa-solid fa-circle-info"></i></button>
+                    <button onclick="pronounceWord('${word.word}')" class="btn bg-[#1A91FF10] hover:bg-[#1A91FF80]"><i class="fa-solid fa-volume-high"></i></button>
                 </div>
             </div>
         `;
         wordContainer.append(card)
     })
+    maageSpinner(false)
 }
 
+
+const loadWordDetail = async (id)=> {
+    const url = await fetch(`https://openapi.programming-hero.com/api/word/${id}`);
+    const res = await url.json()
+    displayWordDetails(res.data)
+}
+
+const displayWordDetails = (word)=> {
+ const detailsContainer = document.querySelector('#details-container')
+ detailsContainer.innerHTML = `
+  <div>
+            <h2 class="text-2xl font-bold">${word.word}(<i class="fa-solid fa-microphone-lines"></i> :${word.pronunciation})</h2>
+          </div>
+          <div>
+            <h2 class="font-bold">Meaning</h2>
+            <p>${word.meaning}</p>
+          </div>
+          <div>
+            <h2 class="font-bold">Example</h2>
+            <p>${word.sentence}</p>
+          </div>
+          <div>
+            <h2 class="font-bold">Synonym</h2>
+            <div>${createElement(word.synonyms)}</div>
+          </div>
+ `;
+ document.querySelector("#word_modal").showModal();
+}
 
 const displayLesson = (lessons)=> {
     const levelContainer = document.querySelector('#level-container')
@@ -77,3 +132,19 @@ const displayLesson = (lessons)=> {
 }
 
 renderLessons()
+
+document.querySelector('#btn-search').addEventListener("click", async ()=> {
+    removeActive()
+    const input = document.querySelector("#input-search")
+    const searchValue =input.value.trim().toLowerCase()
+
+    const url = await fetch("https://openapi.programming-hero.com/api/words/all");
+    const res = await url.json()
+
+    const allWords = res.data
+
+    const filterWords = allWords.filter(word=> word.word.toLowerCase().includes(searchValue))
+
+    displayLevelWord(filterWords)
+
+})
